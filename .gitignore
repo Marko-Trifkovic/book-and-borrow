@@ -1,0 +1,41 @@
+# Secrets: only the zipped .env-tajne.zip goes into the repo (per RS2 rules)
+.env
+*.env
+!.env.example
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.log
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+**/android/.gradle/
+**/android/local.properties
+**/android/app/debug/
+**/android/app/release/
+**/ios/Pods/
+**/ios/Flutter/Generated.xcconfig
+**/windows/flutter/ephemeral/
+*.iml
+.idea/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+
+# Release artifacts are uploaded to GitHub Releases, never committed
+*.apk
+fit-build-*.zip
