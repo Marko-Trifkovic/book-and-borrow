@@ -86,7 +86,9 @@ Pending ──approve──▶ Approved ──pickup──▶ Borrowed ──ret
 
 - Dozvoljena samo kad knjiga nema slobodnih primjeraka.
 - Kad se primjerak vrati, prvi u redu dobija notifikaciju i rok od 48h.
-- Istek roka (Worker, periodična provjera) → Expired, pa se obavještava sljedeći u redu.
+- Istek roka (periodična provjera u WebAPI-ju, vidi fazu 6) → Expired, pa se obavještava sljedeći u redu.
+
+- Vraćen primjerak dobija status `Reserved` dok traje rok od 48h; preuzimanje ili istek ga oslobađa.
 
 ## Redoslijed rada
 
@@ -96,3 +98,65 @@ Pending ──approve──▶ Approved ──pickup──▶ Borrowed ──ret
 4. Mobilna app
 5. Chatbot (Gemini)
 6. README, `recommender-dokumentacija.md` (opis chatbota), release
+
+## Plan izrade: backend (koraci 1 i 2)
+
+Svaka faza završava kad se build prolazi, Swagger provjera radi i ide jedan commit.
+
+### Faza 0: infrastruktura
+
+- `docker-compose.yml`: `mssql/server` sa tačnim tagom, `rabbitmq:management`, kasnije `webapi` i `worker`.
+- `.env` (lokalno) i `.env-tajne.zip` (u repo): connection string, JWT ključ/issuer/audience, RabbitMQ, Mailtrap, Gemini ključ.
+- `Program.cs` u WebAPI: `DotNetEnv.Env.Load()`, DbContext, Mapster, JWT, Swagger sa „Authorize" dugmetom, `ExceptionFilter`.
+- Gotovo kad: `docker compose up` diže bazu i RabbitMQ, API se pokreće i Swagger se otvara.
+
+### Faza 1: model baze, migracija, seed
+
+- Entiteti za 14 glavnih i 7 referentnih tabela (`BookBorrow.Services/Database`).
+- Konfiguracija: unique indeksi (Email, InventoryCode, Reviews i WishlistItems po (UserId, BookId)), `DeleteBehavior.Restrict` na svim FK, enumi kao string.
+- Migracija `Initial`, `Database.Migrate()` pri startu.
+- Seed: role (Admin, Member), test korisnici (provjeriti tačna korisnička imena i lozinke iz uputa), gradovi, kategorije, autori, izdavači, ~20 knjiga sa koricama, primjerci, nekoliko posudbi u svim statusima, recenzije, vijesti.
+- Gotovo kad: baza se kreira iz nule sa podacima jednim pokretanjem.
+
+### Faza 2: osnova (po templateu)
+
+- `Model`: `BaseSearchObject` (FTS, Page, PageSize max 100), `PagedResult<T>`, `BusinessException`, `NotFoundException`.
+- `Services`: `BaseService` / `BaseCRUDService` sa hookovima.
+- `WebAPI`: `BaseController` / `BaseCRUDController`, `ExceptionFilter` (Business → 400, NotFound → 404, ostalo 500 bez detalja).
+- Gotovo kad: jedan referentni entitet (Categories) radi kroz cijeli lanac.
+
+### Faza 3: autentifikacija
+
+- Registracija (BCrypt), login → JWT sa `jti` i rolama, `/auth/me`.
+- Logout: `jti` u `RevokedTokens`, provjera u `JwtBearerEvents.OnTokenValidated`.
+- Promjena lozinke; reset lozinke preko tokena (hash u bazi, e-mail ide kroz faze 6).
+- `[Authorize(Roles = "Admin")]` na admin endpointima, korisnik vidi samo svoje podatke.
+- Gotovo kad: token nakon logouta vraća 401.
+
+### Faza 4: CRUD
+
+- Referentne: Countries, Cities, Categories, Authors, Publishers.
+- Books (pretraga po naslovu, autoru, kategoriji; prosječna ocjena u odgovoru), BookCopies, Users (admin: pregled, (de)aktivacija), News.
+- Korisničke: WishlistItems, Reviews (samo uz `Completed` posudbu), Notifications (moje, označi pročitano).
+- Brisanje: provjera veza i jasna poruka; gdje postoji status, deaktivacija umjesto brisanja.
+
+### Faza 5: posudbe i rezervacije
+
+- `LoanService` sa state machineom (klasa po stanju, `AllowedActions`); svaki prelaz u transakciji i upis u `LoanStatusHistory`.
+- Approve: provjera i zauzimanje slobodnog primjerka u istoj transakciji.
+- Zabrana dva otvorena zahtjeva za istu knjigu.
+- Reservations: kreiranje samo bez slobodnih primjeraka; pri povratu prvi u redu → `Reserved` primjerak + notifikacija + rok 48h.
+- Gotovo kad: cijeli tok Pending → Completed i sve grane rade kroz Swagger, nedozvoljeni prelazi vraćaju 400.
+
+### Faza 6: RabbitMQ i Worker
+
+- Poruke u `Model/Messages` (npr. `LoanRejected`, `ReservationReady`, `PasswordReset`); singleton bus, publish iz servisa.
+- Worker: consumer šalje e-mail preko Mailtrap SMTP-a.
+- Istek rezervacija: `BackgroundService` u WebAPI-ju (već ima DbContext), svakih nekoliko minuta → `Expired` i obavijest sljedećem; Worker ostaje samo za e-mail.
+- Dockerfile za WebAPI i Worker, sve u `docker-compose.yml`.
+- Gotovo kad: odbijanje posudbe kroz Docker stigne kao mail u Mailtrap.
+
+### Kasnije (uz korake 3 i 5)
+
+- 2 PDF izvještaja (QuestPDF u Services) kao endpointi za desktop.
+- Chatbot: ChatSessions/ChatMessages, limiti 5 i 20 na serveru, poziv Gemini API-ja.
