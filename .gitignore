@@ -1,7 +1,6 @@
 # Secrets: only the zipped .env-tajne.zip goes into the repo (per RS2 rules)
 .env
 *.env
-!.env.example
 
 # .NET
 bin/
