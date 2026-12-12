@@ -46,20 +46,22 @@ Odstupanja od templatea, jer ih upute za 2026. eksplicitno zabranjuju ili traže
 
 | Tabela | Svrha | Ključna polja |
 |---|---|---|
-| Users | članovi i bibliotekari | FirstName, LastName, Email, Phone, CityId, PasswordHash, ImageUrl, IsActive |
+| Users | članovi i bibliotekari | FirstName, LastName, Username, Email, PhoneNumber, CityId, PasswordHash, Image, IsActive |
 | Books | naslov u fondu | Title, AuthorId, PublisherId, CategoryId, PublicationYear, Description, CoverImage |
-| BookCopies | fizički primjerak | BookId, InventoryCode (`OR-001`), Status (Available/Borrowed/Reserved/Lost) |
-| Loans | zahtjev + posudba | UserId, BookCopyId, Status, RequestedAt, ApprovedAt, BorrowedAt, DueDate, ReturnedAt |
+| BookCopies | fizički primjerak | BookId, InventoryCode (`OR-001`), Status (Available/Reserved/Borrowed/Lost) |
+| Loans | zahtjev + posudba | UserId, BookId, BookCopyId (dodjeljuje se pri odobravanju), Status, RequestedAt, ApprovedAt, BorrowedAt, DueDate, ReturnedAt, RejectionReason |
 | LoanStatusHistory | audit trag | LoanId, FromStatus, ToStatus, ChangedByUserId, ChangedAt, Reason |
-| Reservations | red čekanja | UserId, BookId, Status, CreatedAt, NotifiedAt, ExpiresAt (+48h) |
+| Reservations | red čekanja | UserId, BookId, BookCopyId (kad je Notified), Status, CreatedAt, NotifiedAt, ExpiresAt (+48h) |
 | Reviews | ocjena 1–5 + tekst | UserId, BookId, Rating, Comment, CreatedAt; unique (UserId, BookId) |
 | WishlistItems | lista želja | UserId, BookId, AddedAt; unique (UserId, BookId) |
 | Notifications | sistemske notifikacije | UserId, Title, Body, IsRead, CreatedAt |
-| News | obavijesti biblioteke | Title, Body, ImageUrl, PublishedAt, AuthorUserId |
+| News | obavijesti biblioteke | Title, Body, Image, PublishedAt, AuthorUserId |
 | ChatSessions | chatbot sesija (max 5 po korisniku) | UserId, Title, CreatedAt |
 | ChatMessages | poruke (max 20 po sesiji) | ChatSessionId, Role (User/Assistant), Content, CreatedAt |
-| RevokedTokens | logout invalidira JWT na serveru | Jti, ExpiresAt |
+| RevokedTokens | logout invalidira JWT na serveru | UserId, Jti, ExpiresAt |
 | PasswordResetTokens | reset lozinke | UserId, TokenHash, ExpiresAt, UsedAt |
+
+Slike (korice, vijesti, profil) se čuvaju kao `byte[]` u bazi; seed slike su ugrađene u `BookBorrow.Services` (`Database/SeedImages`).
 
 ### Referentne tabele
 

@@ -55,6 +55,13 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+using (var startupScope = app.Services.CreateScope())
+{
+    var database = startupScope.ServiceProvider.GetRequiredService<BookBorrowDbContext>();
+    await database.Database.MigrateAsync();
+    await DatabaseSeeder.SeedAsync(database);
+}
+
 app.UseSwagger();
 app.UseSwaggerUI();
 
