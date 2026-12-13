@@ -1,5 +1,7 @@
 using System.Text;
+using BookBorrow.Services;
 using BookBorrow.Services.Database;
+using BookBorrow.WebAPI.Filters;
 using Mapster;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +21,8 @@ var jwtKey = builder.Configuration["Jwt:Key"]
 builder.Services.AddDbContext<BookBorrowDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddMapster();
 
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -36,7 +40,7 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<ExceptionFilter>());
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
