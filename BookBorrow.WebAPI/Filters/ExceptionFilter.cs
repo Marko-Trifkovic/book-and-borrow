@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace BookBorrow.WebAPI.Filters;
 
-// Isti oblik odgovora kao validacijske greške ([ApiController]): { "errors": { "kljuc": ["poruka"] } }, da klijent ima jedno mjesto za čitanje.
 public class ExceptionFilter(ILogger<ExceptionFilter> logger) : IExceptionFilter
 {
     public void OnException(ExceptionContext context)

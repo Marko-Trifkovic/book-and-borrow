@@ -75,7 +75,6 @@ public class BookCopy
     public BookCopyStatus Status { get; set; }
 }
 
-// Primjerak se dodjeljuje tek pri odobravanju, zato je BookCopyId nullable.
 public class Loan
 {
     public int Id { get; set; }
@@ -121,7 +120,6 @@ public class LoanStatusHistory
     public string? Reason { get; set; }
 }
 
-// Primjerak se veže za rezervaciju tek kad korisnik dobije obavijest (status Notified).
 public class Reservation
 {
     public int Id { get; set; }

@@ -34,7 +34,6 @@ public class BookBorrowDbContext(DbContextOptions<BookBorrowDbContext> options) 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Brisanje zapisa koji drugi koriste mora biti blokirano u bazi; servis vraća jasnu poruku.
         foreach (var foreignKey in modelBuilder.Model.GetEntityTypes().SelectMany(entityType => entityType.GetForeignKeys()))
         {
             foreignKey.DeleteBehavior = DeleteBehavior.Restrict;

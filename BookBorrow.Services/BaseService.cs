@@ -20,7 +20,6 @@ public abstract class BaseService<TModel, TSearch, TDbEntity>(BookBorrowDbContex
 
         int? totalCount = search.IncludeTotalCount ? await query.CountAsync() : null;
 
-        // PageSize je ograničen i ovdje, ne samo validacijom, jer servis mogu zvati i drugi servisi.
         var pageSize = Math.Clamp(search.PageSize, 1, 100);
         var entities = await query
             .OrderBy(entity => EF.Property<int>(entity, "Id"))

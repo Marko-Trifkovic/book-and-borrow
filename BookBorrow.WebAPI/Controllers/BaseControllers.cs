@@ -19,7 +19,6 @@ public abstract class BaseController<TModel, TSearch>(IService<TModel, TSearch> 
     public virtual Task<TModel> GetById(int id) => service.GetByIdAsync(id);
 }
 
-// Izmjene su po defaultu samo za Admina; kontroler koji dozvoljava članu mora to eksplicitno preklopiti.
 public abstract class BaseCRUDController<TModel, TSearch, TInsert, TUpdate>(ICRUDService<TModel, TSearch, TInsert, TUpdate> service)
     : BaseController<TModel, TSearch>(service)
     where TSearch : BaseSearchObject

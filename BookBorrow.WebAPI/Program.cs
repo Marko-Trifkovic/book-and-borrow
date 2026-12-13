@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using BookBorrow.Services;
 using BookBorrow.Services.Database;
@@ -5,10 +6,10 @@ using BookBorrow.WebAPI.Filters;
 using Mapster;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
-// .env se učitava prije CreateBuilder, da ga konfiguracija pokupi kao environment varijable
 DotNetEnv.Env.TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +22,7 @@ var jwtKey = builder.Configuration["Jwt:Key"]
 builder.Services.AddDbContext<BookBorrowDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddMapster();
 
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 
 builder.Services
@@ -36,6 +38,20 @@ builder.Services
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var jti = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Jti);
+                var authService = context.HttpContext.RequestServices.GetRequiredService<IAuthService>();
+                if (!int.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+                    || jti == null
+                    || !await authService.IsTokenValidAsync(userId, jti))
+                {
+                    context.Fail("Token nije važeći.");
+                }
+            },
         };
     });
 builder.Services.AddAuthorization();

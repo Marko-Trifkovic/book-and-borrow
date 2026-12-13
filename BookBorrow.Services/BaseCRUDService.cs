@@ -48,10 +48,8 @@ public abstract class BaseCRUDService<TModel, TSearch, TDbEntity, TInsert, TUpda
 
     protected virtual Task BeforeUpdate(TDbEntity entity, TUpdate request) => Task.CompletedTask;
 
-    // Servis ovdje provjerava veze i baca BusinessException sa porukom koji podaci koriste zapis.
     protected virtual Task BeforeDelete(TDbEntity entity) => Task.CompletedTask;
 
-    // Zadnja linija odbrane: ako servis nije uhvatio duplikat ili vezu, baza ga odbije, a korisnik dobija razumljivu poruku umjesto 500.
     protected async Task SaveChangesWithClearErrorsAsync()
     {
         try

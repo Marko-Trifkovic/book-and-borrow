@@ -18,3 +18,15 @@ public interface ICRUDService<TModel, TSearch, TInsert, TUpdate> : IService<TMod
 }
 
 public interface ICategoryService : ICRUDService<CategoryResponse, BaseSearchObject, CategoryUpsertRequest, CategoryUpsertRequest>;
+
+public interface IAuthService
+{
+    Task<UserResponse> RegisterAsync(RegisterRequest request);
+    Task<UserResponse> LoginAsync(LoginRequest request);
+    Task<UserResponse> GetUserAsync(int userId);
+    Task ChangePasswordAsync(int userId, ChangePasswordRequest request);
+    Task<string?> CreatePasswordResetTokenAsync(string email);
+    Task ResetPasswordAsync(ResetPasswordRequest request);
+    Task RevokeTokenAsync(int userId, string jti, DateTime expiresAt);
+    Task<bool> IsTokenValidAsync(int userId, string jti);
+}

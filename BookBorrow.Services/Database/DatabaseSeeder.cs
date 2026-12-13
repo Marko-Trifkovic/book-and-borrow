@@ -5,7 +5,6 @@ namespace BookBorrow.Services.Database;
 
 public static class DatabaseSeeder
 {
-    // Seed se radi samo pri startu, nad praznom bazom; lozinke se hashiraju istim BCryptom kao pri registraciji.
     public static async Task SeedAsync(BookBorrowDbContext database)
     {
         if (await database.Roles.AnyAsync())
@@ -24,7 +23,6 @@ public static class DatabaseSeeder
             return memoryStream.ToArray();
         }
 
-        // Države i gradovi
         var bosnia = new Country { Name = "Bosna i Hercegovina" };
         var croatia = new Country { Name = "Hrvatska" };
         var serbia = new Country { Name = "Srbija" };
@@ -42,7 +40,6 @@ public static class DatabaseSeeder
         }.ToDictionary(city => city.Name);
         database.Cities.AddRange(citiesByName.Values);
 
-        // Role i korisnici (sve test lozinke su "test", po uputama)
         var adminRole = new Role { Name = "Admin" };
         var memberRole = new Role { Name = "Member" };
         database.Roles.AddRange(adminRole, memberRole);
@@ -74,7 +71,6 @@ public static class DatabaseSeeder
         database.Users.AddRange(usersByUsername.Values);
         var librarian = usersByUsername["desktop"];
 
-        // Katalog: kategorije, autori, izdavači, knjige i primjerci
         var categoriesByName = new[] { "Klasici", "Roman", "Fantastika", "Naučna fantastika", "Krimi", "Historija", "Popularna nauka", "Dječije knjige" }
             .Select(categoryName => new Category { Name = categoryName })
             .ToDictionary(category => category.Name);
@@ -126,7 +122,6 @@ public static class DatabaseSeeder
                 Description = bookData.Item6,
                 CoverImage = ReadSeedImage($"cover-{bookIndex + 1:D2}.jpg"),
             };
-            // "Mali princ" ima jedan primjerak, da bi seed imao knjigu bez slobodnih primjeraka i red rezervacija.
             var copyCount = book.Title == "Mali princ" ? 1 : 3;
             var inventoryPrefix = new string(book.Title.Where(char.IsLetterOrDigit).Take(2).ToArray()).ToUpperInvariant();
             for (var copyIndex = 0; copyIndex < copyCount; copyIndex++)
@@ -138,7 +133,6 @@ public static class DatabaseSeeder
         }).ToDictionary(book => book.Title);
         database.Books.AddRange(booksByTitle.Values);
 
-        // Posudbe u svim statusima, sa historijom koja odgovara statusu i statusom primjerka
         var loanList = new[]
         {
             ("mobile", "Na Drini ćuprija", LoanStatus.Completed, 90, (string?)null),
@@ -183,7 +177,6 @@ public static class DatabaseSeeder
             }
             else if (finalStatus != LoanStatus.Pending)
             {
-                // Završene posudbe su u prošlosti, pa im je primjerak opet slobodan; aktivne zauzimaju slobodan primjerak.
                 var assignedCopy = finalStatus == LoanStatus.Completed
                     ? book.Copies.First()
                     : book.Copies.First(bookCopy => bookCopy.Status == BookCopyStatus.Available);
@@ -216,12 +209,10 @@ public static class DatabaseSeeder
             database.Loans.Add(loan);
         }
 
-        // Rezervacije: jedini primjerak "Malog princa" je posuđen, pa dva člana čekaju u redu
         database.Reservations.AddRange(
             new Reservation { User = usersByUsername["tarik"], Book = booksByTitle["Mali princ"], Status = ReservationStatus.Waiting, CreatedAt = now.AddDays(-5) },
             new Reservation { User = usersByUsername["sara"], Book = booksByTitle["Mali princ"], Status = ReservationStatus.Waiting, CreatedAt = now.AddDays(-3) });
 
-        // Recenzije samo za završene posudbe
         var reviewList = new[]
         {
             ("mobile", "Na Drini ćuprija", 5, "Remek-djelo, most kao svjedok historije."),
